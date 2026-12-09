@@ -1,0 +1,99 @@
+name: Build, Test, and Deploy
+
+# Based on the CST8915 Lab 9 workflow template (ramymohamed10/26F_Lab9_CST8915).
+# Changes for the Best Buy project:
+#  - works on the very first run, before the image exists on Docker Hub
+#  - newer action versions (no Node.js 20 deprecation warnings)
+#  - manual "Run workflow" button (workflow_dispatch) for demos
+#  - rollout status waits with a timeout so a stuck rollout fails the run
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  # Full image reference, e.g. dzala0210/bestbuy-store-front:latest
+  IMAGE: ${{ secrets.DOCKER_USERNAME }}/${{ vars.DOCKER_IMAGE_NAME }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1. Build: unit tests (simulated) and a test image tagged with this run's id
+  Build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Unit Tests
+        run: echo "Simulating unit tests... Test execution completed successfully!"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push the test image
+        run: |
+          test_image="${IMAGE%:*}:test-${GITHUB_RUN_ID}"
+          # Reuse the last released image as a build cache when it exists.
+          docker pull "$IMAGE" || echo "No previous image yet - building without cache."
+          docker build --cache-from "$IMAGE" --build-arg BUILDKIT_INLINE_CACHE=1 -t "$test_image" .
+          docker push "$test_image"
+
+  # 2. Test: integration tests (simulated)
+  Test:
+    runs-on: ubuntu-latest
+    needs: Build
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Integration Tests
+        run: echo "Simulating integration tests... Test execution completed successfully!"
+
+  # 3. Release: publish the tested image under the release tag
+  Release:
+    runs-on: ubuntu-latest
+    needs: Test
+    steps:
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Publish the tested image
+        run: |
+          test_image="${IMAGE%:*}:test-${GITHUB_RUN_ID}"
+          docker pull "$test_image"
+          docker tag "$test_image" "$IMAGE"
+          docker push "$IMAGE"
+
+  # 4. Deploy: roll the new image out to AKS and wait for it
+  Deploy:
+    runs-on: ubuntu-latest
+    needs: Release
+    env:
+      KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG_DATA }}
+      DEPLOYMENT_NAME: ${{ vars.DEPLOYMENT_NAME }}
+      CONTAINER_NAME: ${{ vars.CONTAINER_NAME }}
+    steps:
+      - name: Deploy to AKS
+        run: |
+          echo "$KUBE_CONFIG_DATA" | base64 -d > kubeconfig
+          export KUBECONFIG=kubeconfig
+          kubectl set image "deployment/$DEPLOYMENT_NAME" "$CONTAINER_NAME=$IMAGE"
+          kubectl rollout restart "deployment/$DEPLOYMENT_NAME"
+
+      - name: Verify Deployment
+        run: |
+          echo "$KUBE_CONFIG_DATA" | base64 -d > kubeconfig
+          export KUBECONFIG=kubeconfig
+          kubectl rollout status "deployment/$DEPLOYMENT_NAME" --timeout=300s
+          kubectl get pods -l "app=$DEPLOYMENT_NAME" -o wide

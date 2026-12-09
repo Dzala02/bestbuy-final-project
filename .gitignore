@@ -1,0 +1,4 @@
+Deployment Files/secrets.yaml
+*.b64
+kubeconfig
+.env

@@ -1,0 +1,22 @@
+# Non-secret settings for the Best Buy app.
+# Replace <SERVICEBUS-NAMESPACE> with your Azure Service Bus namespace name
+# (for example bestbuy-sb-dz), then: kubectl apply -f config-map.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bestbuy-config
+data:
+  # Azure Service Bus (AMQP 1.0 over TLS)
+  ORDER_QUEUE_HOSTNAME: "<SERVICEBUS-NAMESPACE>.servicebus.windows.net"
+  ORDER_QUEUE_URI: "amqps://<SERVICEBUS-NAMESPACE>.servicebus.windows.net"
+  ORDER_QUEUE_PORT: "5671"
+  ORDER_QUEUE_TRANSPORT: "tls"
+  ORDER_QUEUE_NAME: "orders"
+  # Name of the Service Bus shared access policy (its key is in the Secret)
+  ORDER_QUEUE_USERNAME: "bestbuy-app"
+  # Azure Cosmos DB for MongoDB
+  ORDER_DB_NAME: "orderdb"
+  ORDER_DB_COLLECTION_NAME: "orders"
+  # Simulated traffic for demos and analytics data
+  CUSTOMER_ORDERS_PER_HOUR: "120"
+  WORKER_ORDERS_PER_HOUR: "100"
