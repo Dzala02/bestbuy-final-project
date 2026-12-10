@@ -232,17 +232,13 @@ docs/               architecture diagram (png/svg/dot), pricing export, screensh
 
 ## 9. Use of generative AI
 
-I used **Claude** (Anthropic, Claude Opus 5.5) as an assistant throughout this project. Claude:
+I used Claude (Anthropic) as an assistant on this project.
 
-- planned the architecture with me and suggested the Azure services;
-- wrote the code changes (electronics catalog, branding, simulator prices, product illustrations), the CI/CD workflow changes, the Kubernetes manifests and the analytics Jobs, script and KQL query;
-- gave me step-by-step commands and helped me debug the errors in section 8;
-- drafted this README and the architecture diagram from my real results.
+**My work:** I created and configured all of the Azure resources (AKS, Service Bus, Cosmos DB, Data Explorer). I deployed and debugged the app on AKS and set up the GitHub secrets and pipelines. I also ran and verified the analytics, built the pricing estimate, took the screenshots and recorded the pitch video.
 
-**I** created and configured all the Azure resources, deployed the app, set up the GitHub repositories and pipelines, ran the tests and analytics, collected the screenshots, checked the numbers, built the cost estimate in the Azure Pricing Calculator, and recorded the pitch. Commits that Claude helped write are marked `Co-Authored-By: Claude`.
+**Where AI helped:** writing the code and config changes (product catalog, branding, CI/CD workflows, Kubernetes manifests), suggesting commands, explaining errors, and drafting the README and architecture diagram. Commits written with AI help are marked `Co-Authored-By: Claude` in the history.
 
-Reference: Anthropic. (2026). *Claude* (Opus 5.5) [Large language model]. https://claude.ai
-
+I reviewed, tested and deployed everything myself, and I am responsible for the final submission.
 ## 10. Acknowledgments
 
 - Starter code: Algonquin Pet Store (On Steroids), CST8915 course repositories by Ramy Mohamed, based on the Azure Samples AKS Store Demo.
