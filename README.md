@@ -5,7 +5,7 @@
 
 ## Manager pitch video
 
-🎥 **[Watch the pitch on YouTube](YOUTUBE-LINK-HERE)** (under 15 minutes)
+🎥 **[Watch the pitch on YouTube](https://youtu.be/TeNrWJM7WKY)** (under 15 minutes)
 
 ---
 
