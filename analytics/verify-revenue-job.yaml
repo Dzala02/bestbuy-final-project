@@ -1,0 +1,43 @@
+# One-off Job: computes revenue per product directly inside Cosmos DB with a
+# MongoDB aggregation pipeline. Used to check the Azure Data Explorer result.
+#   kubectl apply -f verify-revenue-job.yaml
+#   kubectl wait --for=condition=complete job/verify-revenue --timeout=180s
+#   kubectl logs job/verify-revenue
+#   kubectl delete job verify-revenue
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: verify-revenue
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: mongosh
+          image: mongo:7.0
+          command: ["sh", "-c"]
+          args:
+            - |
+              mongosh "$ORDER_DB_URI" --quiet --eval '
+                const orders = db.getSiblingDB("orderdb").orders;
+                print("Total orders: " + orders.countDocuments({}));
+                const rows = orders.aggregate([
+                  { $unwind: "$items" },
+                  { $group: {
+                      _id: "$items.product",
+                      units: { $sum: "$items.quantity" },
+                      revenue: { $sum: { $multiply: ["$items.quantity", "$items.price"] } } } },
+                  { $sort: { revenue: -1 } }
+                ]).toArray();
+                let total = 0;
+                rows.forEach(r => { total += r.revenue;
+                  print("product " + r._id + "  units " + r.units + "  revenue " + r.revenue.toFixed(2)); });
+                print("Total revenue: " + total.toFixed(2));
+              '
+          env:
+            - name: ORDER_DB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: bestbuy-secrets
+                  key: ORDER_DB_URI

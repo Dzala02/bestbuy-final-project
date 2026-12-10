@@ -1,0 +1,27 @@
+# One-off Job: exports every order from Azure Cosmos DB (MongoDB API) as JSON
+# to the pod log. Usage:
+#   kubectl apply -f export-orders-job.yaml
+#   kubectl wait --for=condition=complete job/export-orders --timeout=180s
+#   kubectl logs job/export-orders > orders.json
+#   kubectl delete job export-orders
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: export-orders
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: mongoexport
+          image: mongo:7.0
+          command: ["sh", "-c"]
+          args:
+            - mongoexport --quiet --uri "$ORDER_DB_URI" --db orderdb --collection orders --jsonArray
+          env:
+            - name: ORDER_DB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: bestbuy-secrets
+                  key: ORDER_DB_URI
