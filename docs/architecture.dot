@@ -1,0 +1,54 @@
+digraph bestbuy {
+  graph [rankdir=LR, compound=true, fontname="Helvetica", bgcolor="white", pad=0.4, nodesep=0.45, ranksep=0.9, splines=spline, newrank=true,
+         label="Best Buy cloud-native store - architecture", labelloc=t, fontsize=20];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#5b6b7c", fillcolor="#f4f6f8", penwidth=1.3, margin="0.22,0.12"];
+  edge  [fontname="Helvetica", fontsize=10, color="#5b6b7c", fontcolor="#333333", penwidth=1.2];
+
+  customer [label="Customer\n(browser)", shape=oval, fillcolor="#ffffff"];
+  employee [label="Employee\n(browser)", shape=oval, fillcolor="#ffffff"];
+  manager  [label="Store manager", shape=oval, fillcolor="#ffffff"];
+
+  subgraph cluster_aks {
+    label="Azure Kubernetes Service  -  bestbuy-aks (2 nodes)"; fontsize=13; style="rounded,dashed"; color="#0078d4"; fontcolor="#0078d4";
+    sf [label="store-front\nVue.js + nginx\nLoadBalancer", fillcolor="#fff7cc", color="#b59500"];
+    sa [label="store-admin\nVue.js + nginx\nLoadBalancer", fillcolor="#fff7cc", color="#b59500"];
+    ps [label="product-service\nRust  :3002", fillcolor="#e3f2fd", color="#1565c0"];
+    os [label="order-service\nNode.js  :3000", fillcolor="#e3f2fd", color="#1565c0"];
+    ms [label="makeline-service\nGo  :3001", fillcolor="#e3f2fd", color="#1565c0"];
+    vc [label="virtual-customer\nRust (simulated orders)", fillcolor="#eeeeee"];
+    vw [label="virtual-worker\nRust (simulated staff)", fillcolor="#eeeeee"];
+    cfg [label="ConfigMap bestbuy-config\nSecret bestbuy-secrets", shape=note, fillcolor="#ffffff"];
+  }
+
+  subgraph cluster_managed {
+    label="Azure managed services"; fontsize=13; style="rounded"; color="#9aa7b4"; fontcolor="#444444";
+    sb [label="Azure Service Bus\nBasic tier\nqueue: orders", shape=cylinder, fillcolor="#fce4ec", color="#ad1457"];
+    cosmos [label="Azure Cosmos DB\nfor MongoDB (serverless)\norderdb.orders", shape=cylinder, fillcolor="#e8f5e9", color="#2e7d32"];
+    adx [label="Azure Data Explorer\nbestbuy database\nKQL", shape=cylinder, fillcolor="#ede7f6", color="#5e35b1"];
+  }
+
+  subgraph cluster_cicd {
+    label="Delivery"; fontsize=13; style="rounded"; color="#9aa7b4"; fontcolor="#444444";
+    gh  [label="GitHub Actions\n7 pipelines\nBuild > Test > Release > Deploy"];
+    hub [label="Docker Hub\ndzala0210/bestbuy-*", shape=cylinder];
+  }
+
+  customer -> sf;
+  employee -> sa;
+  sf -> ps [label="GET /products"];
+  sf -> os [label="POST /order"];
+  sa -> ps;
+  sa -> ms [label="orders"];
+  vc -> os [label="POST orders"];
+  vw -> ms [label="fetch + complete"];
+  os -> sb [label="1. publish order\nAMQP 1.0 / TLS"];
+  sb -> ms [label="2. receive order"];
+  ms -> cosmos [label="3. save order +\nupdate status"];
+  cosmos -> adx [label="4. export Job\n(order_items.csv)", style=dashed];
+  adx -> manager [label="5. revenue by product"];
+  cfg -> os [style=dotted, arrowhead=none];
+  cfg -> ms [style=dotted, arrowhead=none];
+  gh -> hub [label="push image"];
+  hub -> sf [label="pull images", style=dashed];
+  gh -> sf [label="deploy: kubectl set image\n+ rollout restart (each service)", style=dashed];
+}

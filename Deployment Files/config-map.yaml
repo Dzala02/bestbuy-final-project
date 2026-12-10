@@ -1,5 +1,5 @@
 # Non-secret settings for the Best Buy app.
-# Replace <SERVICEBUS-NAMESPACE> with your Azure Service Bus namespace name
+# Replace bestbuy-sb-dz41 with your Azure Service Bus namespace name
 # (for example bestbuy-sb-dz), then: kubectl apply -f config-map.yaml
 apiVersion: v1
 kind: ConfigMap
@@ -7,8 +7,8 @@ metadata:
   name: bestbuy-config
 data:
   # Azure Service Bus (AMQP 1.0 over TLS)
-  ORDER_QUEUE_HOSTNAME: "<SERVICEBUS-NAMESPACE>.servicebus.windows.net"
-  ORDER_QUEUE_URI: "amqps://<SERVICEBUS-NAMESPACE>.servicebus.windows.net"
+  ORDER_QUEUE_HOSTNAME: "bestbuy-sb-dz41.servicebus.windows.net"
+  ORDER_QUEUE_URI: "amqps://bestbuy-sb-dz41.servicebus.windows.net"
   ORDER_QUEUE_PORT: "5671"
   ORDER_QUEUE_TRANSPORT: "tls"
   ORDER_QUEUE_NAME: "orders"

@@ -5,7 +5,7 @@ OrderItems
             Revenue = round(sum(quantity * price), 2),
             Orders = dcount(orderid)
             by product
-| join kind=inner (Products) on $left.product == $right.id
+| join kind=inner (Products | extend id = tolong(id)) on $left.product == $right.id
 | project Product = name, Units, Orders, Revenue
 | extend ShareOfRevenue = round(100.0 * Revenue / toscalar(OrderItems | summarize sum(quantity * price)), 1)
 | order by Revenue desc
@@ -14,4 +14,4 @@ OrderItems
 // Checks used to prove the result is correct (run each separately):
 // 1. Row counts match the export:      OrderItems | count
 // 2. Total revenue matches Cosmos DB:   OrderItems | summarize round(sum(quantity * price), 2)
-// 3. Every line uses the catalog price: OrderItems | join kind=leftouter Products on $left.product == $right.id | where abs(price - price1) > 0.001 | count
+// 3. Every line uses the catalog price: OrderItems | join kind=leftouter (Products | extend id = tolong(id), price = todouble(price)) on $left.product == $right.id | where abs(price - price1) > 0.001 | count
